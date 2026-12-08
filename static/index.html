@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flo Heating &amp; Air · Lead call agent</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%230f766e%22/%3E%3Ctext x=%2216%22 y=%2222%22 font-size=%2218%22 text-anchor=%22middle%22 fill=%22white%22 font-family=%22sans-serif%22 font-weight=%22700%22%3EF%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">F</span>
+      <span class="brand-name">Flo Heating &amp; Air</span>
+      <span class="brand-sub">Lead call agent</span>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="call" role="tab">Test call</button>
+      <button class="tab-btn" data-tab="agents" role="tab">Agents</button>
+      <button class="tab-btn" data-tab="history" role="tab">Recent calls</button>
+    </nav>
+    <div class="stack" id="stack">Claude Haiku 4.5 · Deepgram Nova-3 + Aura-2</div>
+  </header>
+
+  <div id="keys-warning" class="banner" hidden></div>
+
+  <main>
+    <!-- ============================================================== Test call -->
+    <section class="tab-panel active" id="tab-call">
+      <div class="grid">
+        <div class="panel">
+          <h2>Lead</h2>
+          <p class="hint">The lead as it would arrive in ServiceTitan Bookings. You play this person on the call.</p>
+          <form id="lead-form" autocomplete="off">
+            <label>Name <input name="name" value="Alex Morgan" maxlength="80"></label>
+            <label>Phone <input name="phone" value="(323) 555-0147" maxlength="30"></label>
+            <label>Service address <input name="address" value="2450 Sunset Blvd, Los Angeles, CA 90026" maxlength="160"></label>
+            <div class="row">
+              <label>Lead source <select name="source" id="lead-source"></select></label>
+              <label>Campaign <select name="campaign" id="campaign"></select></label>
+            </div>
+            <label>What they asked for <input name="request" value="Free estimate for a new AC and furnace" maxlength="300"></label>
+            <label>Agent
+              <select name="agent_id" id="agent-select"><option value="">The agent assigned to this campaign</option></select>
+            </label>
+          </form>
+          <button id="call-btn" class="call-btn" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>
+            <span id="call-label">Start call</span>
+          </button>
+          <div class="call-status">
+            <span class="dot" id="status-dot"></span>
+            <span id="status-text">Ready</span>
+            <span class="level" title="Your microphone"><span id="level-bar"></span></span>
+            <button id="mute-btn" class="ghost small" type="button" hidden>Mute</button>
+          </div>
+          <p class="hint small">Headphones give the cleanest test. Chrome asks for the microphone the first time.</p>
+        </div>
+
+        <div class="panel convo">
+          <h2>Conversation <span class="tag" id="agent-tag"></span></h2>
+          <div id="transcript" class="transcript">
+            <p class="empty">Press <b>Start call</b>. The agent calls you as this lead and you answer like a customer would.</p>
+          </div>
+          <div id="partial" class="partial" aria-live="polite"></div>
+        </div>
+
+        <div class="panel">
+          <h2>ServiceTitan update</h2>
+          <p class="hint">What this call would write to ServiceTitan. Nothing is sent until the API is connected.</p>
+          <div id="outcome-status" class="badge neutral">No call yet</div>
+          <dl id="outcome-details" class="details"></dl>
+          <ul id="outcome-actions" class="actions"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================== Agents -->
+    <section class="tab-panel" id="tab-agents">
+      <div class="panel wide">
+        <h2>Agents</h2>
+        <p class="hint">Each agent has its own name and voice and calls the campaigns it's assigned to. When several agents share a campaign, they take turns.</p>
+        <table class="table" id="agents-table">
+          <thead><tr><th>Name</th><th>Voice</th><th>Assigned campaigns</th><th>Active</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+
+        <h3 id="agent-form-title">New agent</h3>
+        <form id="agent-form" class="agent-form" autocomplete="off">
+          <input type="hidden" name="id">
+          <label>Name <input name="name" maxlength="30" placeholder="e.g. Emily" required></label>
+          <label>Voice
+            <span class="inline">
+              <select name="voice" id="voice-select"></select>
+              <button type="button" class="ghost small" id="preview-btn">Hear it</button>
+            </span>
+          </label>
+          <fieldset>
+            <legend>Assigned campaigns</legend>
+            <div id="campaign-checks" class="checks"></div>
+          </fieldset>
+          <div class="form-actions">
+            <button type="submit" class="primary" id="agent-save">Create agent</button>
+            <button type="button" class="ghost" id="agent-cancel" hidden>Cancel</button>
+            <span class="form-error" id="agent-error"></span>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ============================================================== History -->
+    <section class="tab-panel" id="tab-history">
+      <div class="grid two">
+        <div class="panel">
+          <h2>Recent calls</h2>
+          <table class="table clickable" id="calls-table">
+            <thead><tr><th>When</th><th>Lead</th><th>Agent</th><th>Outcome</th><th>Length</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <p class="hint" id="calls-empty" hidden>No calls yet.</p>
+        </div>
+        <div class="panel convo">
+          <h2>Call details</h2>
+          <div id="call-detail" class="transcript"><p class="empty">Pick a call to see its transcript and outcome.</p></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>
