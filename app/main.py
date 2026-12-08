@@ -222,7 +222,7 @@ async def _session(start: dict[str, Any]) -> CallSession:
     now = datetime.now(ZoneInfo(settings.timezone))
     opening = opening_line(lead, profile.name, settings)
     record = CallRecord(lead=lead, campaign=campaign.key, agent={"id": profile.id, "name": profile.name, "voice": profile.voice})
-    toolbox = ToolBox(record=record, schedule=DemoSchedule(now.date()), campaign=campaign, service=campaign_service(campaign, settings))
+    toolbox = ToolBox(record=record, schedule=DemoSchedule(now), campaign=campaign, service=campaign_service(campaign, settings))
     system = build_system(settings=settings, campaign=campaign, agent_name=profile.name, lead=lead, now=now, opening=opening)
     return CallSession(
         settings=settings,

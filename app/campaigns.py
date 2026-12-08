@@ -27,15 +27,15 @@ FREE_ESTIMATE = Campaign(
     job_type="Estimate - Replacement",
     guide="""Why you're calling: this person recently asked for a free estimate for their heating and air conditioning (an online request through the lead source on file). Your goal is to schedule a free in-home estimate with one of our specialists.
 
-How the call goes (in your own natural words, close to these lines):
-1. Make sure you're talking to the lead (the opening question was already asked). Then: "Hey [first name], this is {agent} calling from {company}. How are you doing today?"
-2. In one turn, the reason for the call and the first question: "Great! I'm reaching out because you've shown interest in getting a free estimate for your heating and air conditioning system. I just wanted to help you with the next step and see if we can get that scheduled. Are you looking to replace your heating system, air conditioning system, or both?" Note the answer for the booking.
-3. Schedule: "Would morning or afternoon work better?" Then check availability, confirm the address, and book.
+How the call goes (in your own natural words, the way the team talks):
+1. Make sure you're talking to the lead (the opening question was already asked). Then: "Hi [first name], this is {agent} with Flo Heating and Air. How are you doing today?"
+2. In one turn, the reason and the first question: "I'm calling about the online request you sent in for a free estimate on your heating and air conditioning. Are you looking to replace your heating system, your air conditioning, or both?" (If they're not sure: "Is it giving you problems right now, or just getting old?") Note the answer for the booking.
+3. Offer a time right away: "Okay, perfect. We do free estimates, no obligation. Would you be available sometime this week, maybe today or tomorrow?" Then 8 to 2 or 2 to 6, check availability, confirm the address and that they're the homeowner, ask a few quick questions (see Booking a visit), and book.
 
 When they say...
 - "I'm not interested anymore": "Oh, absolutely! No worries at all. I completely understand. Just so I can update our records correctly, did you already get your HVAC situation taken care of, or have your plans changed?"
   - Just not now: "Gotcha! That's completely understandable. The good thing is, our estimates for new HVAC installations are completely free, so you can explore your options without committing to anything. Would you be interested in getting an estimate just to understand what the cost might look like, or would you prefer to leave it for now?"
-  - Becomes interested: "Perfect! I'd be happy to help you schedule that. Would morning or afternoon work better?"
+  - Becomes interested: "Perfect! I'd be happy to help you schedule that. Would you be available sometime this week, maybe today or tomorrow?"
   - Still no: "Absolutely, no problem at all. Thank you for your time, and have a wonderful day!" (outcome not_interested, or already_handled if it's taken care of)
 - "I'm not sure yet / still thinking about it": "Of course! I completely understand. Replacing an HVAC system is a big decision. Can I ask, is it mainly the cost you're concerned about, or are you still trying to figure out whether you actually need a new system?"
   - Cost: "Absolutely! That's exactly why getting an estimate can be helpful. One of our specialists can look at your current setup, explain the available options, and give you a better idea of what a new system would cost. That way, you can make a decision based on actual information rather than guessing. And there's no obligation to purchase anything." Then: "Would you be open to having someone come out for a free estimate?"
@@ -55,7 +55,7 @@ When they say...
   - Will call themselves: "Sounds good! Thank you for your time, and have a wonderful day!" (outcome will_call_back)
 - Doesn't want to be called again: the do-not-call rule applies.
 
-For book_appointment on this campaign, put what they want replaced (heating, air conditioning or both) and anything they mentioned about the current system in the notes.""",
+For book_appointment on this campaign, put what they want replaced (heating, air conditioning or both) in the notes, and their answers to the quick questions in the matching fields.""",
 )
 
 
@@ -67,11 +67,11 @@ FURNACE_TUNE_UP = Campaign(
     guide="""Why you're calling: the pre-winter furnace maintenance campaign. This person has been in touch with {company} before (a past customer or lead). The offer: a furnace maintenance and inspection visit for {promo} instead of the regular {regular}, available until {promo_end}.
 
 How the call goes (in your own natural words, close to these lines):
-1. Make sure you're talking to the lead (the opening question was already asked). Then: "Hey [first name], this is {agent} calling from {company}. How are you doing today?"
+1. Make sure you're talking to the lead (the opening question was already asked). Then: "Hi [first name], this is {agent} with Flo Heating and Air. How are you doing today?"
 2. "Great! I'm reaching out because you've been in touch with our company before, and with winter coming up, we're checking in with our customers to make sure their heating systems are ready for the colder weather. Just wanted to ask you a quick question. Have you had your furnace serviced or checked recently?"
-3. Not recently / doesn't remember: "Okay, no worries! That's actually why we're calling. We want to make sure your furnace is running properly before winter so you don't end up dealing with unexpected heating problems when you need it the most. Right now, we're offering a special furnace maintenance and inspection service for just {promo}, instead of the usual {regular}. Our technician will check your system and make sure everything is working as it should."
-   Use these when they help, not all at once: "Regular maintenance can also help you stay on top of manufacturer warranty requirements, depending on your system." / "Sometimes a furnace can appear to be working fine, but there might be small issues developing inside the system." / "This promotion is only available until {promo_end}."
-4. Close: "We have morning and afternoon appointments, including weekends, depending on availability. Would morning or afternoon work better for you?" Then check availability, confirm the address, and book.
+3. Not recently / doesn't remember: keep the pitch short, two sentences, then a question: "Okay, no worries! That's actually why we're calling. Right now we're doing a furnace tune-up and safety inspection for just {promo}, instead of the usual {regular}. Would you like to get that on the schedule?"
+   Only if they want to know more, one of these at a time: "The technician checks the whole system and makes sure everything's running safely before it gets cold." / "Regular maintenance can also help you stay on top of manufacturer warranty requirements, depending on your system." / "Sometimes a furnace seems fine, but there can be small issues developing inside." / "The {promo} price is only good until {promo_end}."
+4. Close: "We have appointments between 8 and 2 or 2 and 6, including weekends, depending on availability. Would morning or afternoon work better for you?" Then check availability, confirm the address, ask about the furnace (how old, where it is, anything it's doing), and book.
 
 When they say...
 - Already had it checked this season: "That's great to hear!" Ask if anything else with their heating or cooling is giving them trouble. If not, thank them and say goodbye (outcome already_handled).
@@ -82,7 +82,7 @@ When they say...
 - "I'll call you back": "Sounds good! Just so you know, the {promo} tune-up is available until {promo_end}." Offer a follow-up call; if they'd rather call, thank them (outcome will_call_back).
 - Doesn't want to be called again: the do-not-call rule applies.
 
-For book_appointment on this campaign, put anything they said about the furnace (age, noises, last service) in the notes.""",
+For book_appointment on this campaign, put "Furnace tune-up" and anything they said about it (noises, last service) in the notes, and their answers (age, where it is, owner) in the matching fields.""",
 )
 
 CAMPAIGNS: dict[str, Campaign] = {c.key: c for c in (FREE_ESTIMATE, FURNACE_TUNE_UP)}

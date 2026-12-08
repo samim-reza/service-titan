@@ -51,7 +51,12 @@ Written from the scripts in `demo-script/` (`app/campaigns.py`):
 
 ## How the agent behaves
 
-- Talks like a friendly office rep, one or two sentences at a time, and always hands the turn back.
+- Talks the way Flo's own team does on the phone, modeled on a sample of their recorded calls: "Hi Alex, this is
+  Emily with Flo Heating and Air", straight to the reason, offers a time early (today or tomorrow, 8–2 or 2–6),
+  then a few quick questions (homeowner, system age, what it's doing, where it is, warranty or out of pocket,
+  email for the estimate), and explains the day like the office does (two-hour window from dispatch, the
+  technician calls 30 minutes ahead and texts his name and photo). Leaves the team's style of voicemail.
+  One or two sentences at a time, and it always hands the turn back.
 - **Honest about being an AI.** It doesn't announce it, but if someone sincerely asks whether
   they're talking to a person or an AI, it says it's an AI assistant calling for Flo and offers a call
   from the team. It never claims to be human. California's bot-disclosure law (B&P Code §17941)

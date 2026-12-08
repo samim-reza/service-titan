@@ -24,8 +24,12 @@ def planned_actions(record: CallRecord) -> list[str]:
             f"{booking.get('day')}, arrival window {booking.get('arrival_window')}."
         )
         actions.append(f"Mark the lead's booking (from {lead.source}) as converted.")
-        if booking.get("notes"):
-            actions.append(f"Job summary: {booking['notes']}")
+        labels = {"homeowner": "Owner", "system_age": "System age", "current_issue": "Issue", "equipment_location": "Equipment",
+                  "payment": "Payment", "timeline": "Timeline", "email": "Estimate email"}
+        details = "; ".join(f"{labels.get(k, k)}: {v}" for k, v in (booking.get("details") or {}).items())
+        summary = " ".join(part for part in (booking.get("notes", ""), f"({details})" if details else "") if part)
+        if summary:
+            actions.append(f"Job summary: {summary}")
     callback = outcome.get("callback")
     if callback:
         when = callback.get("when", "")
@@ -44,6 +48,8 @@ def planned_actions(record: CallRecord) -> list[str]:
         actions.append(f"Flag {lead.phone or 'the number'} as a wrong number on the lead.")
     elif status == "asked_for_human" and not callback:
         actions.append("Create a task for the office to call them back.")
+    elif status == "left_voicemail":
+        actions.append("Log the voicemail on the lead and keep it in the call queue to try again.")
     elif status in ("no_answer", "no_outcome"):
         actions.append("Leave the lead in the call queue to try again.")
     note = " ".join(part for part in (outcome.get("reason", ""), outcome.get("notes", "")) if part)

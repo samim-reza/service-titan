@@ -259,6 +259,8 @@ function renderOutcome(target, outcome, actions) {
     add("Job type", b.job_type);
     add("Address", b.service_address);
     add("Notes", b.notes);
+    const labels = { homeowner: "Owner", system_age: "System age", current_issue: "Issue", equipment_location: "Equipment", payment: "Payment", timeline: "Timeline", email: "Estimate email" };
+    for (const [key, value] of Object.entries(b.details ?? {})) add(labels[key] ?? key, value);
   }
   if (outcome?.callback) add("Call back", outcome.callback.when + (outcome.callback.date ? ` (${outcome.callback.date})` : ""));
   if (outcome?.do_not_call) add("Do not call", "Yes");

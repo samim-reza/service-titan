@@ -28,7 +28,7 @@ from app.tools import ToolBox
 async def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--campaign", default="free_estimate")
-    parser.add_argument("--agent", default="Sarah")
+    parser.add_argument("--agent", default="Emily")
     parser.add_argument("--name", default="Alex Morgan")
     parser.add_argument("--address", default="2450 Sunset Blvd, Los Angeles, CA 90026")
     parser.add_argument("--say", action="append", default=[], help="a caller line (repeat for a script)")
@@ -40,7 +40,7 @@ async def main() -> None:
     now = datetime.now(ZoneInfo(settings.timezone))
     opening = opening_line(lead, args.agent, settings)
     record = CallRecord(lead=lead, campaign=campaign.key)
-    toolbox = ToolBox(record=record, schedule=DemoSchedule(now.date()), campaign=campaign, service=campaign_service(campaign, settings))
+    toolbox = ToolBox(record=record, schedule=DemoSchedule(now), campaign=campaign, service=campaign_service(campaign, settings))
     client = anthropic.AsyncAnthropic(
         api_key=settings.anthropic_api_key or None,
         default_headers={"anthropic-workspace-id": settings.anthropic_workspace_id} if settings.anthropic_workspace_id else None,

@@ -30,6 +30,8 @@ class Settings:
     company_name: str
     company_phone: str
     service_area: str
+    #: Where the offices are, said when someone asks where the company is.
+    company_locations: str
     timezone: str
     #: Furnace tune-up offer.
     promo_price: str
@@ -59,11 +61,14 @@ def get_settings() -> Settings:
         anthropic_workspace_id=_env("ANTHROPIC_WORKSPACE_ID"),
         deepgram_api_key=_env("DEEPGRAM_API_KEY"),
         model=_env("AGENT_MODEL", "claude-haiku-4-5"),
-        agent_name=_env("AGENT_NAME", "Sarah"),
+        # Not a name anyone on the team uses, so callers aren't routed to a real person by mistake.
+        agent_name=_env("AGENT_NAME", "Emily"),
         voice=_env("AGENT_VOICE", "aura-2-thalia-en"),
         company_name=_env("COMPANY_NAME", "Flo Heating & Air"),
-        company_phone=_env("COMPANY_PHONE", "(424) 222-5133"),
+        # The office line the team leaves on voicemails.
+        company_phone=_env("COMPANY_PHONE", "(310) 933-9334"),
         service_area=_env("SERVICE_AREA", "Los Angeles and the surrounding areas"),
+        company_locations=_env("COMPANY_LOCATIONS", "the Beverly Hills area, with offices in the San Fernando Valley and Simi Valley"),
         timezone=_env("COMPANY_TIMEZONE", "America/Los_Angeles"),
         promo_price=_env("PROMO_PRICE", "$39"),
         regular_price=_env("REGULAR_PRICE", "$89"),

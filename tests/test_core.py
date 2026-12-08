@@ -24,6 +24,7 @@ from app.storage import FileStorage, RedisRestStorage
 from app.tools import TOOLS, ToolBox
 
 TODAY = date(2026, 12, 9)  # a Wednesday
+NOW = datetime(2026, 12, 9, 9, 0)  # 9 AM
 LEAD = Lead(name="Alex Morgan", phone="(323) 555-0147", address="2450 Sunset Blvd, Los Angeles, CA 90026", source="Angi", request="New AC")
 
 
@@ -59,14 +60,17 @@ def test_cut_words() -> None:
 # ------------------------------------------------------------------------------ schedule + tools
 def make_toolbox(campaign=FREE_ESTIMATE) -> ToolBox:
     record = CallRecord(lead=LEAD, campaign=campaign.key)
-    return ToolBox(record=record, schedule=DemoSchedule(TODAY), campaign=campaign, service=campaign.service)
+    return ToolBox(record=record, schedule=DemoSchedule(NOW), campaign=campaign, service=campaign.service)
 
 
-def test_schedule_starts_tomorrow_and_respects_windows() -> None:
-    schedule = DemoSchedule(TODAY)
+def test_schedule_offers_today_while_there_is_time_and_respects_windows() -> None:
+    schedule = DemoSchedule(NOW)  # 9 AM: the 8-2 window has started, 2-6 is still bookable today
+    assert schedule.is_open(Slot(TODAY, "afternoon")) or schedule._full(Slot(TODAY, "afternoon"))
+    assert not schedule.is_open(Slot(TODAY, "morning"))
+    late = DemoSchedule(datetime(2026, 12, 9, 13, 0))  # 1 PM: nothing left today
+    assert all(slot.day > TODAY for slot in late.open_slots())
     slots = schedule.open_slots(window="afternoon")
-    assert slots and all(s.window == "afternoon" and s.day > TODAY for s in slots)
-    assert schedule.open_slots(TODAY)[0].day >= date(2026, 12, 10)
+    assert slots and all(s.window == "afternoon" and s.arrival == "2 PM to 6 PM" for s in slots)
     assert DemoSchedule.parse("2026-12-10-morning") == Slot(date(2026, 12, 10), "morning")
     assert DemoSchedule.parse("tomorrow") is None
 
@@ -76,8 +80,12 @@ def test_booking_flow_and_servicetitan_actions() -> None:
     result, error = box.run("check_availability", {"window": "morning"})
     assert not error and result["open_windows"]
     slot_id = result["open_windows"][0]["slot_id"]
-    result, error = box.run("book_appointment", {"slot_id": slot_id, "service_address": LEAD.address, "notes": "Replace both"})
+    result, error = box.run("book_appointment", {
+        "slot_id": slot_id, "service_address": LEAD.address, "notes": "Replace AC and furnace",
+        "homeowner": "homeowner", "system_age": "about 20 years", "equipment_location": "attic", "email": "",
+    })
     assert not error and result["result"] == "booked"
+    assert box.outcome["booking"]["details"] == {"homeowner": "homeowner", "system_age": "about 20 years", "equipment_location": "attic"}
     assert box.outcome["status"] == "booked" and box.outcome["booking"]["job_type"] == FREE_ESTIMATE.job_type
     # the same window can't be booked twice
     other = make_toolbox()
@@ -85,6 +93,7 @@ def test_booking_flow_and_servicetitan_actions() -> None:
     assert other.run("book_appointment", {"slot_id": slot_id, "service_address": "x"})[0]["result"] == "not_available"
     actions = planned_actions(box.record)
     assert any(a.startswith("Create job") for a in actions)
+    assert any("System age: about 20 years" in a for a in actions)
 
 
 def test_booking_needs_a_real_slot_and_an_address() -> None:
@@ -102,6 +111,9 @@ def test_do_not_call_wins_and_end_call_ends() -> None:
     assert box.outcome["status"] == "do_not_call" and box.outcome["do_not_call"] is True
     assert any("Do Not Call" in a for a in planned_actions(box.record))
     assert box.run("record_outcome", {"outcome": "made_up"})[1] is True
+    voicemail = make_toolbox()
+    voicemail.run("record_outcome", {"outcome": "left_voicemail"})
+    assert voicemail.outcome["status"] == "left_voicemail" and any("voicemail" in a for a in planned_actions(voicemail.record))
     assert box.run("end_call", {})[0] == {"result": "ending"} and box.ending
 
 
@@ -184,7 +196,8 @@ def test_prompt_has_the_agent_the_lead_the_rules_and_the_script() -> None:
     opening = opening_line(LEAD, "Emily", settings)
     assert opening == "Hi, am I speaking with Alex?"
     text = system_text(build_system(settings=settings, campaign=FURNACE_TUNE_UP, agent_name="Emily", lead=LEAD, now=now, opening=opening))
-    assert "You are Emily" in text and "this is Emily calling from Flo Heating & Air" in text
+    assert "You are Emily" in text and "this is Emily with Flo Heating and Air" in text
+    assert "(310) 933-9334" in text and "8 AM to 2 PM" in text
     assert "$39" in text and "$89" in text and "December 31st" in text
     assert "never deny it and never claim to be human" in text
     assert "9:05 AM" in text and "Thu Dec 10 (tomorrow) = 2026-12-10" in text

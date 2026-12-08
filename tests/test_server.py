@@ -38,7 +38,7 @@ def test_password_gate(client: TestClient) -> None:
             ws.receive_text()
     assert client.post("/login", data={"password": "test-pass"}, follow_redirects=False).status_code == 303
     agents = client.get("/api/agents").json()
-    assert [a["name"] for a in agents] == ["Sarah"]
+    assert [a["name"] for a in agents] == ["Emily"]
     assert client.get("/api/config").json()["campaigns"][0]["key"] == "free_estimate"
 
 

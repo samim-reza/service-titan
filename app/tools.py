@@ -14,7 +14,7 @@ from app.campaigns import Campaign
 from app.models import CallRecord
 from app.scheduling import WINDOWS, DemoSchedule, spoken_day
 
-_OUTCOMES = ["not_interested", "do_not_call", "already_handled", "still_deciding", "will_call_back", "wrong_number", "asked_for_human"]
+_OUTCOMES = ["not_interested", "do_not_call", "already_handled", "still_deciding", "will_call_back", "wrong_number", "asked_for_human", "left_voicemail"]
 
 TOOLS: list[dict[str, Any]] = [
     {
@@ -39,7 +39,14 @@ TOOLS: list[dict[str, Any]] = [
             "properties": {
                 "slot_id": {"type": "string", "description": "The slot_id of the window they chose."},
                 "service_address": {"type": "string", "description": "The address they confirmed for the visit."},
-                "notes": {"type": "string", "description": "What the visit is for and anything useful for the technician."},
+                "notes": {"type": "string", "description": "What the visit is for (e.g. replace AC and furnace) and anything else useful for the technician."},
+                "homeowner": {"type": "string", "description": "Whether they own it: homeowner, landlord, tenant, property manager, commercial..."},
+                "system_age": {"type": "string", "description": "About how old the current system is, in their words."},
+                "current_issue": {"type": "string", "description": "What the system is doing, or that it works fine."},
+                "equipment_location": {"type": "string", "description": "Where the units are: attic, roof, closet, garage, side yard..."},
+                "payment": {"type": "string", "description": "Home warranty, out of pocket, or interested in financing."},
+                "timeline": {"type": "string", "description": "How soon they want the work done."},
+                "email": {"type": "string", "description": "Email for the estimate, if they gave one."},
             },
             "required": ["slot_id", "service_address"],
         },
@@ -80,6 +87,10 @@ TOOLS: list[dict[str, Any]] = [
         "input_schema": {"type": "object", "properties": {"reason": {"type": "string"}}, "required": []},
     },
 ]
+
+
+#: What the team asks once a visit is set, kept with the booking for the technician.
+DETAIL_FIELDS = ("homeowner", "system_age", "current_issue", "equipment_location", "payment", "timeline", "email")
 
 
 class ToolInputError(ValueError):
@@ -137,7 +148,7 @@ class ToolBox:
         window = window if window in WINDOWS else None
         note = ""
         if day is not None and day < self.schedule.first_day:
-            note = "That's too soon: the earliest visits are tomorrow."
+            note = "That day has passed; these are the next open windows."
             day = None
         slots = self.schedule.open_slots(day, window)
         if day is not None and (not slots or slots[0].day != day):
@@ -173,6 +184,7 @@ class ToolBox:
             "job_type": self.campaign.job_type,
             "service_address": address,
             "notes": _text(args, "notes", 500),
+            "details": {key: _text(args, key, 160) for key in DETAIL_FIELDS if _text(args, key, 160)},
         }
         self.outcome["booking"] = booking
         self.outcome["status"] = "booked"
@@ -215,4 +227,4 @@ class ToolBox:
         return {"result": "ending"}
 
 
-__all__ = ["TOOLS", "ToolBox", "ToolInputError"]
+__all__ = ["DETAIL_FIELDS", "TOOLS", "ToolBox", "ToolInputError"]

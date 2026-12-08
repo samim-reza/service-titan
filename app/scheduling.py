@@ -1,18 +1,23 @@
 """Arrival-window availability for the demo.
 
-Until ServiceTitan is connected this is a stand-in schedule: morning (8 AM–12 PM) and afternoon
-(12 PM–4 PM) arrival windows seven days a week, starting tomorrow, with a fixed pattern of full
-windows so the agent sometimes has to offer another option. Booking a window takes it.
-When the API is connected, ``open_slots`` reads ServiceTitan's capacity for the business unit
-and job type, and ``book`` becomes the job/booking create call.
+Until ServiceTitan is connected this is a stand-in schedule shaped like the office's real one (from
+the team's calls): an 8 AM–2 PM or a 2–6 PM window, any day, today included while there's still time,
+with a fixed pattern of full windows so the agent sometimes has to offer another option. Dispatch
+later narrows the window to two hours. Booking a window takes it. When the API is connected,
+``open_slots`` reads ServiceTitan's capacity for the business unit and job type, and ``book`` becomes
+the job/booking create call.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
-WINDOWS: dict[str, str] = {"morning": "8 AM to 12 PM", "afternoon": "12 PM to 4 PM"}
+WINDOWS: dict[str, str] = {"morning": "8 AM to 2 PM", "afternoon": "2 PM to 6 PM"}
+#: Hour each window starts (local time).
+WINDOW_START: dict[str, int] = {"morning": 8, "afternoon": 14}
+#: A same-day window is offered only if it starts at least this many hours from now.
+SAME_DAY_LEAD_HOURS = 2
 DAYS_AHEAD = 21
 
 
@@ -22,8 +27,10 @@ def ordinal(n: int) -> str:
 
 
 def spoken_day(day: date, today: date) -> str:
-    """"tomorrow, Thursday, December 10th" / "Saturday, December 12th"."""
+    """"today, Wednesday, December 9th" / "tomorrow, Thursday, December 10th" / "Saturday, December 12th"."""
     label = f"{day:%A}, {day:%B} {ordinal(day.day)}"
+    if day == today:
+        return f"today, {label}"
     return f"tomorrow, {label}" if day == today + timedelta(days=1) else label
 
 
@@ -45,13 +52,14 @@ class Slot:
 
 
 class DemoSchedule:
-    def __init__(self, today: date) -> None:
-        self.today = today
+    def __init__(self, now: datetime) -> None:
+        self.now = now
+        self.today = now.date()
         self.booked: set[str] = set()
 
     @property
     def first_day(self) -> date:
-        return self.today + timedelta(days=1)
+        return self.today
 
     @property
     def last_day(self) -> date:
@@ -62,8 +70,18 @@ class DemoSchedule:
         """A fixed pattern of windows that are already full (about one in five)."""
         return (slot.day.toordinal() * 7 + (0 if slot.window == "morning" else 3)) % 5 == 0
 
+    def _too_soon(self, slot: Slot) -> bool:
+        if slot.day != self.today:
+            return False
+        return WINDOW_START[slot.window] < self.now.hour + SAME_DAY_LEAD_HOURS
+
     def is_open(self, slot: Slot) -> bool:
-        return self.first_day <= slot.day <= self.last_day and not self._full(slot) and slot.id not in self.booked
+        return (
+            self.first_day <= slot.day <= self.last_day
+            and not self._too_soon(slot)
+            and not self._full(slot)
+            and slot.id not in self.booked
+        )
 
     def open_slots(self, day: date | None = None, window: str | None = None, limit: int = 3) -> list[Slot]:
         windows = [window] if window in WINDOWS else list(WINDOWS)

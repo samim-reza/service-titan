@@ -50,6 +50,7 @@ OUTCOMES = {
     "will_call_back": "Will call us back",
     "wrong_number": "Wrong number / not the lead",
     "asked_for_human": "Wants a call from the team",
+    "left_voicemail": "Left a voicemail",
     "no_answer": "No answer / call dropped",
     "no_outcome": "Ended without an outcome",
 }
