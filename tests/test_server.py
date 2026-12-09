@@ -44,9 +44,9 @@ def test_password_gate(client: TestClient) -> None:
 
 def test_agents_api_and_a_bad_start(client: TestClient) -> None:
     client.post("/login", data={"password": "test-pass"})
-    created = client.post("/api/agents", json={"name": "Mike", "voice": "aura-2-orion-en", "campaigns": ["furnace_tune_up"]})
+    created = client.post("/api/agents", json={"name": "Mike", "voice": "aura-2-arcas-en", "campaigns": ["furnace_tune_up"]})
     assert created.status_code == 201
-    assert client.post("/api/agents", json={"name": "", "voice": "aura-2-orion-en", "campaigns": []}).status_code == 422
+    assert client.post("/api/agents", json={"name": "", "voice": "aura-2-arcas-en", "campaigns": []}).status_code == 422
     agent_id = created.json()["id"]
     assert client.patch(f"/api/agents/{agent_id}", json={"active": False}).json()["active"] is False
     assert client.delete(f"/api/agents/{agent_id}").status_code == 204

@@ -37,7 +37,7 @@ audio path and prints the transcript and reply latency).
 
 ## Agents
 
-The **Agents** tab creates as many agents as you need: each has a name, one of ten Aura-2 voices
+The **Agents** tab creates as many agents as you need: each has a name, one of six Aura-2 voices (Arcas, Asteria, Harmonia, Luna, Phoebe, Theia)
 (**Hear it** plays a sample) and the campaigns it's assigned to. A call uses the agent you pick, or
 the agents assigned to the lead's campaign take turns.
 

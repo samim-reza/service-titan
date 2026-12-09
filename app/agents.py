@@ -13,20 +13,17 @@ from typing import Any
 from app.campaigns import CAMPAIGNS
 from app.storage import Storage
 
-#: Deepgram Aura-2 US-English voices offered for agents.
+#: The Deepgram Aura-2 voices offered for agents.
 VOICES: list[dict[str, str]] = [
-    {"id": "aura-2-thalia-en", "label": "Thalia", "gender": "female"},
-    {"id": "aura-2-andromeda-en", "label": "Andromeda", "gender": "female"},
-    {"id": "aura-2-helena-en", "label": "Helena", "gender": "female"},
-    {"id": "aura-2-asteria-en", "label": "Asteria", "gender": "female"},
-    {"id": "aura-2-luna-en", "label": "Luna", "gender": "female"},
-    {"id": "aura-2-apollo-en", "label": "Apollo", "gender": "male"},
-    {"id": "aura-2-arcas-en", "label": "Arcas", "gender": "male"},
-    {"id": "aura-2-aries-en", "label": "Aries", "gender": "male"},
-    {"id": "aura-2-orion-en", "label": "Orion", "gender": "male"},
-    {"id": "aura-2-zeus-en", "label": "Zeus", "gender": "male"},
+    {"id": "aura-2-arcas-en", "label": "Arcas", "gender": "male", "accent": "American"},
+    {"id": "aura-2-asteria-en", "label": "Asteria", "gender": "female", "accent": "American"},
+    {"id": "aura-2-harmonia-en", "label": "Harmonia", "gender": "female", "accent": "American"},
+    {"id": "aura-2-luna-en", "label": "Luna", "gender": "female", "accent": "American"},
+    {"id": "aura-2-phoebe-en", "label": "Phoebe", "gender": "female", "accent": "American"},
+    {"id": "aura-2-theia-en", "label": "Theia", "gender": "female", "accent": "Australian"},
 ]
 VOICE_IDS = {voice["id"] for voice in VOICES}
+DEFAULT_VOICE = "aura-2-harmonia-en"
 _NAME_RE = re.compile(r"^[A-Za-z][A-Za-z .'\-]{0,29}$")
 
 
@@ -76,7 +73,7 @@ class AgentStore:
     def __init__(self, storage: Storage, *, default_name: str, default_voice: str) -> None:
         self.storage = storage
         self.default_name = default_name
-        self.default_voice = default_voice if default_voice in VOICE_IDS else VOICES[0]["id"]
+        self.default_voice = default_voice if default_voice in VOICE_IDS else DEFAULT_VOICE
         self._turn: dict[str, int] = {}
 
     async def _load(self) -> dict[str, AgentProfile]:
@@ -86,6 +83,8 @@ class AgentStore:
                 agent = AgentProfile(**{k: item[k] for k in ("id", "name", "voice", "campaigns", "active") if k in item})
             except (TypeError, KeyError):
                 continue
+            if agent.voice not in VOICE_IDS:
+                agent.voice = self.default_voice  # a voice that is no longer offered
             agents[agent.id] = agent
         if not agents:
             agent = AgentProfile(name=self.default_name, voice=self.default_voice, campaigns=list(CAMPAIGNS))
@@ -149,4 +148,4 @@ def profile_from_start(data: Any) -> AgentProfile | None:
     return AgentProfile(id=str(data.get("id") or "")[:16] or secrets.token_hex(4), **clean)
 
 
-__all__ = ["VOICES", "VOICE_IDS", "AgentError", "AgentProfile", "AgentStore", "profile_from_start"]
+__all__ = ["DEFAULT_VOICE", "VOICES", "VOICE_IDS", "AgentError", "AgentProfile", "AgentStore", "profile_from_start"]

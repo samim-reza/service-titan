@@ -24,9 +24,10 @@ async function api(path, options = {}) {
 }
 
 const campaignLabel = (key) => state.config?.campaigns.find((c) => c.key === key)?.label ?? key;
+const describeVoice = (v) => `${v.label} (${v.gender}${v.accent && v.accent !== "American" ? `, ${v.accent} accent` : ""})`;
 const voiceLabel = (id) => {
   const voice = state.config?.voices.find((v) => v.id === id);
-  return voice ? `${voice.label} (${voice.gender})` : id;
+  return voice ? describeVoice(voice) : id;
 };
 
 // ---------------------------------------------------------------------------- tabs
@@ -51,7 +52,7 @@ async function init() {
   $("#lead-source").replaceChildren(...state.config.lead_sources.map((source) => el("option", { value: source }, source)));
   $("#lead-source").value = "Angi";
   $("#campaign").replaceChildren(...state.config.campaigns.map((c) => el("option", { value: c.key }, c.label)));
-  $("#voice-select").replaceChildren(...state.config.voices.map((v) => el("option", { value: v.id }, `${v.label} (${v.gender})`)));
+  $("#voice-select").replaceChildren(...state.config.voices.map((v) => el("option", { value: v.id }, describeVoice(v))));
   $("#campaign").addEventListener("change", () => {
     const request = $("#lead-form").elements.request;
     request.value = $("#campaign").value === "furnace_tune_up" ? "Past customer, furnace tune-up offer" : "Free estimate for a new AC and furnace";
@@ -179,7 +180,7 @@ $("#agent-form").addEventListener("submit", async (event) => {
 $("#agent-cancel").addEventListener("click", resetAgentForm);
 $("#preview-btn").addEventListener("click", async () => {
   const form = $("#agent-form");
-  const params = new URLSearchParams({ voice: form.elements.voice.value, name: form.elements.name.value || "Sarah" });
+  const params = new URLSearchParams({ voice: form.elements.voice.value, name: form.elements.name.value || "Emily" });
   const button = $("#preview-btn");
   button.disabled = true;
   try {

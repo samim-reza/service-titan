@@ -63,7 +63,7 @@ def get_settings() -> Settings:
         model=_env("AGENT_MODEL", "claude-haiku-4-5"),
         # Not a name anyone on the team uses, so callers aren't routed to a real person by mistake.
         agent_name=_env("AGENT_NAME", "Emily"),
-        voice=_env("AGENT_VOICE", "aura-2-thalia-en"),
+        voice=_env("AGENT_VOICE", "aura-2-harmonia-en"),
         company_name=_env("COMPANY_NAME", "Flo Heating & Air"),
         # The office line the team leaves on voicemails.
         company_phone=_env("COMPANY_PHONE", "(310) 933-9334"),

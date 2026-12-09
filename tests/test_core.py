@@ -11,7 +11,7 @@ import httpx
 import pytest
 
 from app.agent import CallAgent, _append_user
-from app.agents import AgentError, AgentStore, profile_from_start
+from app.agents import DEFAULT_VOICE, VOICES, AgentError, AgentStore, profile_from_start
 from app.audio import ULAW_TO_LINEAR, SentenceStream, SilenceTrimmer, cut_words, linear_to_ulaw, split_sentences
 from app.campaigns import CAMPAIGNS, FREE_ESTIMATE, FURNACE_TUNE_UP
 from app.config import get_settings
@@ -126,9 +126,9 @@ def test_tools_are_well_formed() -> None:
 # ------------------------------------------------------------------------------ agents
 async def test_agent_store_create_assign_and_take_turns(tmp_path: Path) -> None:
     storage = FileStorage(tmp_path)
-    store = AgentStore(storage, default_name="Sarah", default_voice="aura-2-thalia-en")
+    store = AgentStore(storage, default_name="Sarah", default_voice="aura-2-harmonia-en")
     assert [a.name for a in await store.list()] == ["Sarah"]
-    mike = await store.create({"name": "Mike", "voice": "aura-2-orion-en", "campaigns": ["furnace_tune_up"]})
+    mike = await store.create({"name": "Mike", "voice": "aura-2-arcas-en", "campaigns": ["furnace_tune_up"]})
     await store.create({"name": "Emily", "voice": "aura-2-luna-en", "campaigns": ["furnace_tune_up"]})
     # Sarah (the default) is on both campaigns, so three agents take turns on the furnace one
     picks = [(await store.pick_for("furnace_tune_up")).name for _ in range(3)]
@@ -138,15 +138,26 @@ async def test_agent_store_create_assign_and_take_turns(tmp_path: Path) -> None:
     updated = await store.get(mike.id)
     assert updated is not None and updated.name == "Michael" and not updated.active
     with pytest.raises(AgentError):
-        await store.create({"name": "R2-D2!", "voice": "aura-2-orion-en", "campaigns": []})
+        await store.create({"name": "R2-D2!", "voice": "aura-2-arcas-en", "campaigns": []})
     with pytest.raises(AgentError):
         await store.create({"name": "Zed", "voice": "not-a-voice", "campaigns": []})
     # another instance reading the same storage sees the same agents
-    again = AgentStore(storage, default_name="X", default_voice="aura-2-thalia-en")
+    again = AgentStore(storage, default_name="X", default_voice="aura-2-harmonia-en")
     assert {a.name for a in await again.list()} == {"Sarah", "Michael", "Emily"}
     # a start message's agent is used as sent when this instance doesn't know its id
-    sent = profile_from_start({"id": "abc", "name": "Dana", "voice": "aura-2-helena-en"})
+    sent = profile_from_start({"id": "abc", "name": "Dana", "voice": "aura-2-phoebe-en"})
     assert sent is not None and sent.name == "Dana" and profile_from_start({"name": "x!", "voice": "?"}) is None
+
+
+async def test_agents_saved_with_a_retired_voice_get_the_default(tmp_path: Path) -> None:
+    storage = FileStorage(tmp_path)
+    await storage.set_json("agents", [{"id": "old1", "name": "Sarah", "voice": "aura-2-thalia-en", "campaigns": [], "active": True}])
+    store = AgentStore(storage, default_name="Emily", default_voice="aura-2-thalia-en")
+    assert store.default_voice == DEFAULT_VOICE
+    [sarah] = await store.list()
+    assert sarah.voice == DEFAULT_VOICE
+    renamed = await store.update("old1", {"name": "Emily"})
+    assert renamed.voice == DEFAULT_VOICE and {v["label"] for v in VOICES} == {"Arcas", "Asteria", "Harmonia", "Luna", "Phoebe", "Theia"}
 
 
 async def test_redis_storage_speaks_the_upstash_rest_protocol() -> None:
